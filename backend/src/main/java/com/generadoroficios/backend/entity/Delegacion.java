@@ -26,6 +26,8 @@ public class Delegacion {
     private String nombreJefeJuridico;
     private String cargoJefeJuridico;
 
+    private String oficioDele;
+
     public Delegacion() {}
 
     // --- Getters y Setters ---
@@ -59,4 +61,7 @@ public class Delegacion {
 
     public String getCargoJefeJuridico() { return cargoJefeJuridico; }
     public void setCargoJefeJuridico(String cargoJefeJuridico) { this.cargoJefeJuridico = cargoJefeJuridico; }
-} // <--- ¡Esta es la llave que cierra toda la clase!
+
+    public String getOficioDele() { return oficioDele; }
+    public void setOficioDele(String oficioDele) { this.oficioDele = oficioDele; }
+}

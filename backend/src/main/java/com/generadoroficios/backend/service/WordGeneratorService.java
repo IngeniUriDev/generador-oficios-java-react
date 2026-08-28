@@ -4,7 +4,6 @@ import com.generadoroficios.backend.dto.OficioRequestDTO;
 import com.generadoroficios.backend.entity.Delegacion;
 import com.generadoroficios.backend.repository.DelegacionRepository;
 import org.apache.poi.xwpf.usermodel.*;
-import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTR;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -25,38 +24,58 @@ public class WordGeneratorService {
         Delegacion delegacion = delegacionRepository.findById(datos.getDelegacionId())
                 .orElseThrow(() -> new RuntimeException("Delegación no encontrada"));
 
-        // 2. Crear un "Diccionario" de reemplazo (Etiqueta -> Valor Real)
+        // 2. Determinar qué plantilla usar según el tipo de formato
+        String nombrePlantilla;
+        if ("B".equals(datos.getTipoFormato())) {
+            nombrePlantilla = "/templates/plantillaB.docx";
+        } else {
+            nombrePlantilla = "/templates/plantillaA.docx";
+        }
+
+        // 3. Crear un "Diccionario" de reemplazo (Etiqueta -> Valor Real)
         Map<String, String> reemplazos = new HashMap<>();
-        reemplazos.put("{{fecha_lugar}}", datos.getFechaLugar());
-        reemplazos.put("{{folio}}", datos.getFolio());
+
+        // Fecha y lugar (fijo para ambas plantillas)
+        String fechaLugarCompleta = "San Antonio la Isla, Estado de México a " + datos.getFecha();
+        reemplazos.put("{{fecha_lugar}}", fechaLugarCompleta);
+
+        // Datos del delegado
         reemplazos.put("{{titulo_delegado}}", delegacion.getTituloDelegado());
         reemplazos.put("{{nombre_delegado}}", delegacion.getNombreDelegado());
         reemplazos.put("{{cargo_delegado}}", delegacion.getCargoDelegado());
+
+        // Datos variables del formulario
+        reemplazos.put("{{folio}}", datos.getFolio());
         reemplazos.put("{{oficio_referencia}}", datos.getOficioReferencia());
+        reemplazos.put("{{oficio_dele}}", delegacion.getOficioDele());
+
+        // Datos de la tabla (mismos nombres para ambas plantillas)
         reemplazos.put("{{num_inscripciones}}", datos.getNumInscripciones());
         reemplazos.put("{{importe_inscripciones}}", datos.getImporteInscripciones());
         reemplazos.put("{{num_certificados}}", datos.getNumCertificados());
         reemplazos.put("{{importe_certificados}}", datos.getImporteCertificados());
         reemplazos.put("{{total_autorizado}}", datos.getTotalAutorizado());
+
+        // Datos del c.c.p.
         reemplazos.put("{{nombre_subcoordinador}}", delegacion.getNombreSubcoordinador());
         reemplazos.put("{{cargo_subcoordinador}}", delegacion.getCargoSubcoordinador());
         reemplazos.put("{{nombre_jefe_juridico}}", delegacion.getNombreJefeJuridico());
         reemplazos.put("{{cargo_jefe_juridico}}", delegacion.getCargoJefeJuridico());
 
-        // 3. Leer la plantilla desde la carpeta resources/templates
-        InputStream templateStream = getClass().getResourceAsStream("/templates/plantilla.docx");
+        // 4. Leer la plantilla seleccionada desde la carpeta resources/templates
+        InputStream templateStream = getClass().getResourceAsStream(nombrePlantilla);
         if (templateStream == null) {
-            throw new RuntimeException("No se encontró la plantilla.docx en resources/templates");
+            throw new RuntimeException("No se encontró la plantilla: " + nombrePlantilla);
         }
 
         XWPFDocument documento = new XWPFDocument(templateStream);
 
-        // 4. Reemplazar texto en Párrafos normales
+        // 5. Reemplazar texto en Párrafos normales
         for (XWPFParagraph parrafo : documento.getParagraphs()) {
             reemplazarEnParrafo(parrafo, reemplazos);
         }
 
-        // 5. Reemplazar texto dentro de las Tablas
+        // 6. Reemplazar texto dentro de las Tablas
         for (XWPFTable tabla : documento.getTables()) {
             for (XWPFTableRow fila : tabla.getRows()) {
                 for (XWPFTableCell celda : fila.getTableCells()) {
@@ -67,7 +86,7 @@ public class WordGeneratorService {
             }
         }
 
-        // 6. Guardar el documento modificado en memoria y devolverlo como arreglo de bytes
+        // 7. Guardar el documento modificado en memoria y devolverlo como arreglo de bytes
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         documento.write(out);
         documento.close();
@@ -75,15 +94,13 @@ public class WordGeneratorService {
         return out.toByteArray();
     }
 
-    // Método MEJORADO para reemplazar texto en párrafos
+    // Método para reemplazar texto en párrafos
     private void reemplazarEnParrafo(XWPFParagraph parrafo, Map<String, String> reemplazos) {
-        // Paso 1: Obtener todos los runs del párrafo
         List<XWPFRun> runs = parrafo.getRuns();
         if (runs == null || runs.isEmpty()) {
             return;
         }
 
-        // Paso 2: Reconstruir el texto completo del párrafo
         StringBuilder textoCompleto = new StringBuilder();
         for (XWPFRun run : runs) {
             String textoRun = run.getText(0);
@@ -94,7 +111,6 @@ public class WordGeneratorService {
 
         String textoParrafo = textoCompleto.toString();
 
-        // Paso 3: Reemplazar todas las etiquetas en el texto completo
         boolean huboCambios = false;
         for (Map.Entry<String, String> entry : reemplazos.entrySet()) {
             String etiqueta = entry.getKey();
@@ -106,14 +122,11 @@ public class WordGeneratorService {
             }
         }
 
-        // Paso 4: Si hubo cambios, actualizar el párrafo
         if (huboCambios) {
-            // Limpiar todos los runs existentes
             for (int i = runs.size() - 1; i >= 0; i--) {
                 parrafo.removeRun(i);
             }
 
-            // Crear un nuevo run con el texto completo reemplazado
             XWPFRun nuevoRun = parrafo.createRun();
             nuevoRun.setText(textoParrafo);
         }

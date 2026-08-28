@@ -2,7 +2,8 @@ package com.generadoroficios.backend.dto;
 
 public class OficioRequestDTO {
     private Long delegacionId; // Para saber de qué delegación sacar los nombres fijos
-    private String fechaLugar;
+    private String tipoFormato;
+    private String fecha;
     private String folio;
     private String oficioReferencia;
 
@@ -16,8 +17,8 @@ public class OficioRequestDTO {
     // Getters y Setters (Genera todos automáticamente o cópialos)
     public Long getDelegacionId() { return delegacionId; }
     public void setDelegacionId(Long delegacionId) { this.delegacionId = delegacionId; }
-    public String getFechaLugar() { return fechaLugar; }
-    public void setFechaLugar(String fechaLugar) { this.fechaLugar = fechaLugar; }
+    public String getFecha() { return fecha; }
+    public void setFecha(String fecha) { this.fecha = fecha; }
     public String getFolio() { return folio; }
     public void setFolio(String folio) { this.folio = folio; }
     public String getOficioReferencia() { return oficioReferencia; }
@@ -32,4 +33,6 @@ public class OficioRequestDTO {
     public void setImporteCertificados(String importeCertificados) { this.importeCertificados = importeCertificados; }
     public String getTotalAutorizado() { return totalAutorizado; }
     public void setTotalAutorizado(String totalAutorizado) { this.totalAutorizado = totalAutorizado; }
+    public String getTipoFormato() { return tipoFormato; }
+    public void setTipoFormato(String tipoFormato) { this.tipoFormato = tipoFormato; }
 }
